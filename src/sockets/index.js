@@ -45,7 +45,8 @@ function initSockets(httpServer) {
       const token = socket.handshake.auth?.token || (header.startsWith('Bearer ') ? header.slice(7) : null);
       if (!token) return next(new Error('AUTH_REQUIRED'));
       const payload = verifyAccessToken(token);
-      const user = await withTenant(payload.tid, () => User.findById(payload.sub).select('name email role isActive'));
+      // async + await INSIDE withTenant: a Mongoose query is lazy, so it must run while the tenant context is active
+      const user = await withTenant(payload.tid, async () => await User.findById(payload.sub).select('name email role isActive'));
       if (!user || !user.isActive) return next(new Error('AUTH_INVALID'));
       socket.data.user = {
         id: String(user._id),

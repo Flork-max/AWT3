@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>DeskFlow socket test</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 16px; max-width: 1100px; }
+    fieldset { margin-bottom: 12px; }
+    input, button { padding: 4px 8px; margin: 2px; }
+    #log { background: #111; color: #cfe; padding: 8px; height: 320px; overflow: auto; font: 12px/1.4 monospace; white-space: pre-wrap; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .ok { color: #0a0; } .bad { color: #c00; }
+  </style>
+</head>
+<body>
+  <h2>DeskFlow - Socket.IO test client</h2>
+  <p>Open this page in several browser tabs (e.g. Acme customer, Acme agent, Globex agent) and watch the events.</p>
+
+  <fieldset>
+    <legend>1. Login &amp; connect</legend>
+    <input id="email" value="agent1@acme.test" size="24" />
+    <input id="password" value="Password123!" type="password" />
+    <button id="btnLogin">Login + connect</button>
+    <button id="btnDisconnect">Disconnect</button>
+    <span id="status" class="bad">offline</span>
+  </fieldset>
+
+  <div class="grid">
+    <fieldset>
+      <legend>2. Tickets</legend>
+      <input id="title" placeholder="new ticket title" size="28" /> <button id="btnCreate">Create ticket</button><br />
+      <input id="ticketId" placeholder="ticket id" size="28" />
+      <button id="btnJoin">Open (join room)</button>
+      <button id="btnLeave">Close</button><br />
+      <input id="typing" placeholder="type here to emit ticket:typing" size="36" />
+      <div>Open tickets (re-joined automatically after reconnect): <b id="openList">-</b></div>
+    </fieldset>
+    <fieldset>
+      <legend>3. Presence - agents online in my tenant</legend>
+      <div id="agents">-</div>
+      <div>My rooms: <span id="rooms">-</span></div>
+    </fieldset>
+  </div>
+
+  <div id="log"></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/socket-test.js"></script>
+</body>
+</html>

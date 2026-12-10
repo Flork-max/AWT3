@@ -13,4 +13,6 @@ module.exports = { als, getContext, getTenantId, runWithContext };
 // Run fn with a tenant in context while keeping the current correlationId.
 // Used by sockets and workers, which have no HTTP request to take the tenant from.
 module.exports.withTenant = (tenantId, fn, extra = {}) =>
-  als.run({ ...(als.getStore() || {}), tenantId: String(tenantId), ...extra }, fn);
+  // `async () => await fn()` matters: Mongoose queries are lazy thenables. Awaiting them INSIDE
+  // als.run makes the query execute with the tenant context (returning the bare query would not).
+  als.run({ ...(als.getStore() || {}), tenantId: String(tenantId), ...extra }, async () => await fn());
