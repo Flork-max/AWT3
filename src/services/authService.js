@@ -37,7 +37,8 @@ async function issueTokens(user, familyId = crypto.randomUUID()) {
   return { accessToken: signAccessToken(user), refreshToken, tokenType: 'Bearer', expiresIn: env.JWT_ACCESS_TTL };
 }
 
-// Company self-registration: creates the tenant and its first admin, then logs the admin in.
+// Public company registration creates a tenant and its first customer.
+// Admin accounts are provisioned only by the trusted seed/setup process.
 async function registerTenant({ companyName, name, email, password }) {
   const baseSlug = slugify(companyName);
   if (await Tenant.exists({ slug: baseSlug })) throw conflict(`A company with slug '${baseSlug}' already exists`, 'TENANT_EXISTS');
@@ -47,22 +48,24 @@ async function registerTenant({ companyName, name, email, password }) {
   try {
     const passwordHash = await bcrypt.hash(password, env.BCRYPT_ROUNDS);
     // tenantId comes from the tenant we just created, set in the context for the plugin.
-    const admin = await withTenant(tenant.id, () =>
-      User.create({ name, email, passwordHash, role: ROLES.ADMIN }),
+    const customer = await withTenant(tenant.id, () =>
+      User.create({ name, email, passwordHash, role: ROLES.CUSTOMER }),
     );
-    const tokens = await issueTokens(admin);
+    const tokens = await issueTokens(customer);
     logger.info({ tenantId: tenant.id, slug: tenant.slug }, 'tenant registered');
-    return { tenant: tenant.toJSON(), user: admin.toJSON(), ...tokens };
+    return { tenant: tenant.toJSON(), user: customer.toJSON(), ...tokens };
   } catch (err) {
-    await Tenant.deleteOne({ _id: tenant._id }); // do not leave an admin-less tenant behind
+    await Tenant.deleteOne({ _id: tenant._id });
     throw err;
   }
 }
 
-async function login({ email, password }) {
+async function login({ email, password, role }) {
   const user = await User.findOne({ email }).select('+passwordHash').setOptions({ skipTenant: true });
   const ok = await bcrypt.compare(password, user ? user.passwordHash : DUMMY_HASH);
-  if (!user || !ok || !user.isActive) throw unauthorized('Invalid email or password');
+  if (!user || !ok || !user.isActive || (role && user.role !== role) || (user.role === ROLES.ADMIN && !user.adminProvisioned)) {
+    throw unauthorized('Invalid email, password, or account type');
+  }
   const tokens = await issueTokens(user);
   const { passwordHash, ...safe } = user.toJSON();
   return { user: safe, ...tokens };
@@ -85,6 +88,9 @@ async function refresh({ refreshToken }) {
 
   const user = await User.findById(stored.userId).setOptions({ skipTenant: true });
   if (!user || !user.isActive) throw unauthorized('User no longer exists or is deactivated');
+  if (user.role === ROLES.ADMIN && !user.adminProvisioned) {
+    throw unauthorized('This admin account was not provisioned by the trusted seed process');
+  }
 
   // Atomic: only one concurrent request can revoke this token.
   const claimed = await RefreshToken.findOneAndUpdate(

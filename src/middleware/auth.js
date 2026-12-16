@@ -29,8 +29,11 @@ async function authenticate(req, res, next) {
   ctx.userId = String(payload.sub);
 
   // Re-check the user (tenant-scoped automatically): deactivated users and role changes apply at once.
-  const user = await User.findById(payload.sub).select('name email role isActive');
+  const user = await User.findById(payload.sub).select('name email role isActive adminProvisioned');
   if (!user || !user.isActive) throw unauthorized('User no longer exists or is deactivated');
+  if (user.role === 'admin' && !user.adminProvisioned) {
+    throw unauthorized('This admin account was not provisioned by the trusted seed process');
+  }
 
   req.user = { id: String(user._id), tenantId: ctx.tenantId, role: user.role, name: user.name, email: user.email };
   next();

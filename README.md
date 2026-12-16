@@ -1,7 +1,22 @@
-# DeskFlow - Multi-Tenant Support-Ticket SaaS Backend
+# DeskFlow - Multi-Tenant Support-Ticket SaaS
 
 Node.js 22 + Express 5 (routes > controllers > services > models), MongoDB/Mongoose, Socket.IO 4.8,
-Redis 7 (cache + rate limit), Apache Kafka 3.9 (event streaming). Backend only (no frontend).
+Redis 7 (cache + rate limit), Apache Kafka 3.9 (event streaming), and a Next.js 15 / React 19 frontend in frontend/.
+
+## Frontend
+
+The Next.js frontend uses Tailwind CSS 4, TanStack Query, Zod and a same-origin API proxy that keeps access and rotating refresh tokens in HttpOnly cookies. Socket.IO tenant events are relayed through an authenticated SSE endpoint for live ticket updates.
+
+Public company signup creates the tenant and its first customer account. Admin access is seed-only; the sign-in account-type choice is checked against the account role, and the database permits at most one admin per tenant. The seed command recreates the sample database, so use it only when resetting local assignment data is acceptable.
+
+    cd frontend
+    cp .env.example .env.local
+    npm install
+    npm run dev -- --port 3001
+
+Start the backend and infrastructure using the commands below first. The frontend is available at http://localhost:3001.
+
+Rendering choices: see frontend/rendering-strategies.md; confirm its route symbols against npm run build.
 
 ## Start everything in 5 commands
 
@@ -69,7 +84,7 @@ curl -si localhost:3000/api/v1/tickets -H "Authorization: Bearer <accessToken>" 
 
 | Method & path | Who |
 |---|---|
-| POST `/tenants/register` | public: creates company + first admin |
+| POST `/tenants/register` | public: creates company + first customer; admins are seed-provisioned |
 | POST `/auth/login`, `/auth/refresh`, `/auth/logout` | public (login limited to 5/min per IP+email) |
 | GET `/auth/me`, GET `/tenants/me`, PATCH `/tenants/me` (admin) | any / admin |
 | GET/POST `/users`, GET/PATCH/DELETE `/users/:id` | admin (agents may read) |

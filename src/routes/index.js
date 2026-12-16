@@ -15,6 +15,8 @@ const { ADMIN, AGENT } = ROLES;
 
 // ---- public ----
 router.post('/tenants/register', validate(v.registerTenant), tenants.register);
+// Assignment 4 contract alias; retain the original Assignment 3 endpoint too.
+router.post('/auth/register', validate(v.registerTenant), tenants.register);
 router.post('/auth/login', validate(v.login), loginRateLimit, auth.login);
 router.post('/auth/refresh', validate(v.refresh), auth.refresh);
 router.post('/auth/logout', validate(v.logout), auth.logout);
@@ -44,6 +46,11 @@ router.get('/tickets/:ticketId/comments', validate(v.listComments), tickets.list
 router.post('/tickets/:ticketId/comments', validate(v.addComment), tickets.addComment);
 
 router.get('/stats', tickets.stats);
+router.get('/plans', (_req, res) => res.json([
+  { id: 'free', name: 'Free', price: 0, interval: 'month', description: 'For small teams getting started.', features: ['Up to 3 team members', 'Unlimited tickets', 'Email support'] },
+  { id: 'pro', name: 'Pro', price: 29, interval: 'month', description: 'For teams scaling their support.', features: ['Unlimited team members', 'Priority support', 'Advanced reporting'] },
+  { id: 'enterprise', name: 'Enterprise', price: null, interval: 'month', description: 'For complex support operations.', features: ['Dedicated support', 'Custom integrations', 'Advanced security'] },
+]));
 router.get('/audit', requireRole(ADMIN), validate(v.listAudit), audit.list);
 
 module.exports = router;

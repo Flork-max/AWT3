@@ -2,7 +2,7 @@ const bcrypt = require('bcryptjs');
 const env = require('../config/env');
 const { User, RefreshToken } = require('../models');
 const { ROLES } = require('../constants');
-const { notFound, conflict } = require('../utils/AppError');
+const { notFound, conflict, forbidden } = require('../utils/AppError');
 
 // Every query below is tenant-scoped automatically by the tenant plugin.
 
@@ -22,6 +22,7 @@ async function getById(id) {
 }
 
 async function create({ name, email, password, role }) {
+  if (role === ROLES.ADMIN) throw forbidden('Admin accounts are provisioned by the trusted seed process');
   if (await User.exists({ email }).setOptions({ skipTenant: true })) throw conflict('Email is already registered', 'EMAIL_TAKEN');
   const passwordHash = await bcrypt.hash(password, env.BCRYPT_ROUNDS);
   const user = await User.create({ name, email, passwordHash, role });
@@ -37,6 +38,9 @@ async function assertNotLastAdmin(user) {
 async function update(id, input) {
   const user = await User.findById(id);
   if (!user) throw notFound('User');
+  if (input.role === ROLES.ADMIN && user.role !== ROLES.ADMIN) {
+    throw forbidden('Admin accounts are provisioned by the trusted seed process');
+  }
   const losesAdmin =
     (input.role && input.role !== ROLES.ADMIN) || input.isActive === false;
   if (losesAdmin) await assertNotLastAdmin(user);

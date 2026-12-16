@@ -29,7 +29,13 @@ async function seedTenant(name, domain, passwordHash) {
     ];
     const users = {};
     for (const [key, role, fullName] of specs) {
-      users[key] = await User.create({ name: fullName, email: `${key}@${domain}`, passwordHash, role });
+      users[key] = await User.create({
+        name: fullName,
+        email: `${key}@${domain}`,
+        passwordHash,
+        role,
+        ...(role === 'admin' ? { adminProvisioned: true } : {}),
+      });
     }
     const tickets = [];
     for (const [i, t] of TICKETS.entries()) {

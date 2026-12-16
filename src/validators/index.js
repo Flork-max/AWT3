@@ -15,7 +15,13 @@ const registerTenant = {
     password,
   }),
 };
-const login = { body: z.object({ email, password: z.string().min(1) }) };
+const login = {
+  body: z.object({
+    email,
+    password: z.string().min(1),
+    role: z.enum(Object.values(ROLES)).optional(),
+  }),
+};
 const refresh = { body: z.object({ refreshToken: z.string().min(20) }) };
 const logout = { body: z.object({ refreshToken: z.string().min(20) }) };
 const updateTenant = { body: z.object({ name: z.string().trim().min(2).max(100) }) };
