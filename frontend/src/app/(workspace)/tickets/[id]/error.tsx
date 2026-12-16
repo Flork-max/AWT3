@@ -1,0 +1,2 @@
+'use client';
+export default function ErrorPage({reset}:{error:Error;reset:()=>void}){return <main className="grid min-h-[60vh] place-items-center px-6 text-center"><div><h2 className="text-2xl font-bold">We couldn’t load this ticket</h2><p className="muted mt-2">Please check your connection and try again.</p><button onClick={reset} className="button-primary mt-5 rounded-xl px-5 py-3">Try again</button></div></main>}

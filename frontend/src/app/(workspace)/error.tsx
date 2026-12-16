@@ -1,0 +1,2 @@
+'use client';
+export default function WorkspaceError({reset}:{error:Error;reset:()=>void}){return <main className="grid min-h-[60vh] place-items-center text-center"><div><h2 className="text-2xl font-bold">Something went wrong</h2><p className="muted mt-2">Your workspace is safe. Please try again.</p><button onClick={reset} className="button-primary mt-5 rounded-xl px-5 py-3">Try again</button></div></main>}

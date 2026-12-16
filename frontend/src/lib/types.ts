@@ -1,0 +1,9 @@
+export type Role = 'admin' | 'agent' | 'customer';
+export type Status = 'open' | 'in_progress' | 'resolved' | 'closed';
+export type Priority = 'low' | 'medium' | 'high';
+export type User = { id: string; name: string; email: string; role: Role; tenantId?: string; isActive?: boolean };
+export type Ticket = { id: string; number: number; title: string; description: string; status: Status; priority: Priority; createdAt: string; updatedAt: string; createdBy: User; assignee?: User | null; commentCount: number };
+export type Page<T> = { data: T[]; meta: { page: number; limit: number; total: number; totalPages: number } };
+export type Stats = { byStatus: Record<Status, number>; total: number };
+export type Plan = { id: string; name: string; price: number | null; interval: string; description: string; features: string[] };
+export type ApiError = { error: { code: string; message: string; details?: unknown; correlationId?: string } };

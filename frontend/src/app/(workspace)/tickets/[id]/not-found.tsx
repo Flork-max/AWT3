@@ -1,0 +1,2 @@
+import Link from 'next/link';
+export default function NotFound(){return <main className="grid min-h-[60vh] place-items-center text-center"><div><p className="brand text-sm font-semibold">404 · NOT FOUND</p><h1 className="mt-3 text-3xl font-bold">We couldn’t find that ticket</h1><p className="muted mt-2">It may have been removed, or you may not have access.</p><Link href="/tickets" className="button-primary mt-6 inline-block rounded-xl px-5 py-3">Back to tickets</Link></div></main>}

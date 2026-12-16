@@ -1,0 +1,8 @@
+import { NextRequest } from 'next/server';
+import { cookies } from 'next/headers';
+import { io } from 'socket.io-client';
+export const dynamic='force-dynamic';
+export async function GET(request:NextRequest){const token=(await cookies()).get('deskflow_access')?.value;if(!token)return new Response('Unauthorized',{status:401});const apiUrl=process.env.DESKFLOW_API_URL??'http://localhost:3000/api/v1';const socketUrl=process.env.NEXT_PUBLIC_SOCKET_URL??apiUrl.replace(/\/api\/v1\/?$/,'');const encoder=new TextEncoder();let socket:ReturnType<typeof io>|undefined;let heartbeat:ReturnType<typeof setInterval>|undefined;
+  const stream=new ReadableStream({start(controller){const send=(event:string,data:unknown)=>{try{controller.enqueue(encoder.encode('event: '+event+'\ndata: '+JSON.stringify(data)+'\n\n'));}catch{}};socket=io(socketUrl,{auth:{token},transports:['websocket','polling'],reconnection:true});for(const event of ['ticket:created','ticket:updated','ticket:deleted','comment:added'])socket.on(event,(payload)=>send(event,payload));socket.on('connect',()=>send('connected',{ok:true}));socket.on('connect_error',(error)=>send('error',{message:error.message}));heartbeat=setInterval(()=>send('ping',{time:Date.now()}),25000);request.signal.addEventListener('abort',()=>{if(heartbeat)clearInterval(heartbeat);socket?.disconnect();try{controller.close();}catch{}});},cancel(){if(heartbeat)clearInterval(heartbeat);socket?.disconnect();}});
+  return new Response(stream,{headers:{'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'}});
+}

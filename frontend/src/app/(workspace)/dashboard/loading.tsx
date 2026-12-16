@@ -1,0 +1,1 @@
+export default function Loading(){return <main className="mx-auto max-w-7xl animate-pulse px-5 py-9"><div className="h-8 w-64 rounded-lg bg-slate-200 dark:bg-slate-700"/><div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">{[1,2,3,4].map(x=><div key={x} className="surface h-32 rounded-2xl"/>)}</div><div className="surface mt-7 h-72 rounded-2xl"/></main>}
