@@ -13,6 +13,11 @@
     "kafka:init": "node scripts/kafkaInit.js",
     "tenant-test": "node scripts/tenantTest.js",
     "demo": "node scripts/acceptanceDemo.js",
+    "test": "npm --prefix frontend test",
+    "test:e2e": "npm --prefix frontend run test:e2e",
+    "frontend:lint": "npm --prefix frontend run lint",
+    "frontend:type-check": "npm --prefix frontend run type-check",
+    "frontend:build": "npm --prefix frontend run build",
     "dlq:read": "node scripts/readDlq.js",
     "replay-event": "node scripts/replayEvent.js",
     "postman:gen": "node scripts/genPostman.js"

@@ -1,4 +1,4 @@
-// Resets the database and creates two tenants (Acme, Globex), each with
+// WARNING: Resets the database and creates three tenants (Acme, Globex, Initech), each with
 // 1 admin, 2 agents, 2 customers and 5 tickets. Password for everyone: Password123!
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
@@ -34,7 +34,7 @@ async function seedTenant(name, domain, passwordHash) {
         email: `${key}@${domain}`,
         passwordHash,
         role,
-        ...(role === 'admin' ? { adminProvisioned: true } : {}),
+        adminProvisioned: role === 'admin',
       });
     }
     const tickets = [];
@@ -68,8 +68,11 @@ async function seedTenant(name, domain, passwordHash) {
   await Promise.all(Object.values(mongoose.models).map((m) => m.createIndexes()));
 
   const passwordHash = await bcrypt.hash(PASSWORD, env.BCRYPT_ROUNDS);
-  const acme = await seedTenant('Acme', 'acme.test', passwordHash);
-  const globex = await seedTenant('Globex', 'globex.test', passwordHash);
+  const tenants = [
+    await seedTenant('Acme', 'acme.test', passwordHash),
+    await seedTenant('Globex', 'globex.test', passwordHash),
+    await seedTenant('Initech', 'initech.test', passwordHash),
+  ];
 
   // Clear leftover cache entries / rate-limit counters from earlier runs (best effort).
   connectRedis();
@@ -86,7 +89,7 @@ async function seedTenant(name, domain, passwordHash) {
   }
 
   console.log('\nSeed complete. Password for every user: ' + PASSWORD + '\n');
-  for (const [label, t] of [['Acme', acme], ['Globex', globex]]) {
+  for (const [label, t] of tenants.map((tenant, index) => [['Acme', 'Globex', 'Initech'][index], tenant])) {
     console.log(`${label} (tenantId ${t.tenant.id})`);
     for (const [k, u] of Object.entries(t.users)) console.log(`  ${u.role.padEnd(9)} ${u.email}`);
   }
