@@ -31,7 +31,8 @@ const saveTokens = (prefix) => [
   `pm.collectionVariables.set('${prefix}Token', b.accessToken);`,
   `pm.collectionVariables.set('${prefix}Refresh', b.refreshToken);`,
 ];
-const login = (name, email, prefix) => req(name, 'POST', '/auth/login', { body: { email, password: PW }, tests: saveTokens(prefix) });
+const accountRole = (email) => email.startsWith('admin@') ? 'admin' : email.startsWith('agent') ? 'agent' : 'customer';
+const login = (name, email, prefix) => req(name, 'POST', '/auth/login', { body: { email, password: PW, role: accountRole(email) }, tests: saveTokens(prefix) });
 const errFormat = [
   "const e = pm.response.json().error;",
   "pm.test('Consistent error format', () => { pm.expect(e).to.have.all.keys(Object.keys(e).includes('details') ? ['code','message','details','correlationId'] : ['code','message','correlationId']); });",
@@ -40,7 +41,7 @@ const errFormat = [
 const collection = {
   info: {
     name: 'DeskFlow API',
-    description: 'Multi-tenant support-ticket backend. 1) npm run seed  2) run "1. Auth" logins  3) run the other folders. Tokens/ids are saved in collection variables automatically.',
+    description: 'Multi-tenant support-ticket backend. Registration creates a tenant customer; admins are seed-provisioned. 1) npm run seed  2) run "1. Auth" logins  3) run the other folders. Tokens/ids are saved in collection variables automatically.',
     schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
   },
   variable: [
@@ -55,9 +56,10 @@ const collection = {
     {
       name: '1. Auth & Tenants',
       item: [
-        req('Register new company (tenant + first admin)', 'POST', '/tenants/register', {
+        req('Public plans', 'GET', '/plans', { tests: [status(200), "pm.test('Free, Pro and Enterprise are listed', () => pm.expect(pm.response.json().map(p => p.name)).to.include.members(['Free','Pro','Enterprise']));"] }),
+        req('Register new company (tenant + first customer)', 'POST', '/auth/register', {
           body: { companyName: 'Initech {{$timestamp}}', name: 'Peter Gibbons', email: 'peter{{$timestamp}}@initech.test', password: PW },
-          tests: [status(201), 'const b = pm.response.json();', "pm.collectionVariables.set('newCompanyToken', b.accessToken);", "pm.collectionVariables.set('newCompanyRefresh', b.refreshToken);", "pm.test('admin role + tenant created', () => { pm.expect(b.user.role).to.eql('admin'); pm.expect(b.tenant.slug).to.be.a('string'); });"],
+          tests: [status(201), 'const b = pm.response.json();', "pm.collectionVariables.set('newCompanyToken', b.accessToken);", "pm.collectionVariables.set('newCompanyRefresh', b.refreshToken);", "pm.test('customer role + tenant created', () => { pm.expect(b.user.role).to.eql('customer'); pm.expect(b.tenant.slug).to.be.a('string'); });"],
         }),
         login('Login - Acme admin', 'admin@acme.test', 'admin'),
         login('Login - Acme agent', 'agent1@acme.test', 'agent'),
@@ -65,6 +67,9 @@ const collection = {
         login('Login - Acme customer 2', 'customer2@acme.test', 'customer2'),
         login('Login - Globex admin', 'admin@globex.test', 'globexAdmin'),
         login('Login - Globex agent', 'agent1@globex.test', 'globexAgent'),
+        login('Login - Initech admin', 'admin@initech.test', 'initechAdmin'),
+        login('Login - Initech agent', 'agent1@initech.test', 'initechAgent'),
+        req('Wrong account type -> 401', 'POST', '/auth/login', { body: { email: 'admin@acme.test', password: PW, role: 'agent' }, tests: [status(401), ...errFormat] }),
         req('Refresh token (rotates - old token becomes invalid)', 'POST', '/auth/refresh', {
           body: { refreshToken: '{{adminRefresh}}' },
           tests: [status(200), 'const b = pm.response.json();', "pm.collectionVariables.set('adminToken', b.accessToken);", "pm.collectionVariables.set('adminRefresh', b.refreshToken);"],
@@ -124,7 +129,7 @@ const collection = {
         req('Tenancy: Globex admin updates Acme ticket -> 404', 'PATCH', '/tickets/{{ticketId}}', { token: 'globexAdminToken', body: { title: 'hacked' }, tests: [status(404)] }),
         req('Tenancy: Globex admin deletes Acme ticket -> 404', 'DELETE', '/tickets/{{ticketId}}', { token: 'globexAdminToken', tests: [status(404)] }),
         req('Cleanup: admin deletes the ticket (204)', 'DELETE', '/tickets/{{ticketId}}', { token: 'adminToken', tests: [status(204)] }),
-        req('Rate limit: send this 6 times in a minute -> 429', 'POST', '/auth/login', { body: { email: 'customer2@acme.test', password: 'wrong-password' }, tests: ["pm.test('401 for attempts 1-5, 429 afterwards', () => pm.expect(pm.response.code).to.be.oneOf([401, 429]));", "if (pm.response.code === 429) pm.test('Retry-After header', () => pm.expect(pm.response.headers.get('Retry-After')).to.exist);"] }),
+        req('Rate limit: send this 6 times in a minute -> 429', 'POST', '/auth/login', { body: { email: 'customer2@acme.test', password: 'wrong-password', role: 'customer' }, tests: ["pm.test('401 for attempts 1-5, 429 afterwards', () => pm.expect(pm.response.code).to.be.oneOf([401, 429]));", "if (pm.response.code === 429) pm.test('Retry-After header', () => pm.expect(pm.response.headers.get('Retry-After')).to.exist);"] }),
       ],
     },
     {
@@ -138,5 +143,6 @@ const collection = {
 };
 
 const out = path.join(__dirname, '..', 'postman', 'DeskFlow.postman_collection.json');
+fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, JSON.stringify(collection, null, 2));
 console.log('written', out);

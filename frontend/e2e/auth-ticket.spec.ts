@@ -10,6 +10,10 @@ test('log in, create a ticket, and see it in the list', async ({ page }) => {
     await expect(page.getByText('Playwright purchase question')).toBeVisible();
 });
 test('shows an inline error for a wrong password', async ({ page }) => {
-    await page.goto('/login'); await page.getByRole('button', { name: 'Customer' }).click(); await page.getByLabel('Work email').fill(email); await page.getByLabel('Password').fill('wrong-password'); await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByRole('alert')).toContainText('Invalid email, password, or account type');
+    await page.goto('/login');
+    await page.getByRole('button', { name: 'Admin' }).click();
+    await page.getByLabel('Work email').fill(email);
+    await page.getByLabel('Password').fill('wrong-password');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.locator('form').getByRole('alert')).toContainText('Invalid email, password, or account type');
 });
